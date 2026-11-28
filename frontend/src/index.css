@@ -41,6 +41,11 @@
   font-family: 'JetBrains Mono', monospace !important;
 }
 
+/* Dark-mode telemetry filter for official OpenStreetMap tiles (zero API key required!) */
+.osm-dark-tiles {
+  filter: invert(100%) hue-rotate(190deg) brightness(92%) contrast(105%) saturate(55%);
+}
+
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
   background: rgba(11, 16, 27, 0.96) !important;

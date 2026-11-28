@@ -148,6 +148,7 @@ export default function RouteElevationMap({
   pickedPoints,
   onMapClick,
 }) {
+  const [mapTheme, setMapTheme] = React.useState('dark_osm');
   const waypoints = route?.waypoints || [];
   const currentStep = telemetry?.step_index || 0;
   const recommendedCharger = module2?.recommended_charger;
@@ -263,8 +264,44 @@ export default function RouteElevationMap({
           </span>
         </div>
 
-        {/* Map-Click Route Picker Toggle + Elevation Color Scale Legend */}
-        <div className="flex items-center gap-3 text-[11px] font-mono text-slate-400">
+        {/* Map-Click Route Picker Toggle + Map Style Switcher + Elevation Color Scale Legend */}
+        <div className="flex items-center gap-2.5 text-[11px] font-mono text-slate-400 flex-wrap">
+          <div className="flex items-center bg-[#070B12] p-0.5 rounded border border-slate-800 text-[10px]">
+            <button
+              type="button"
+              onClick={() => setMapTheme('dark_osm')}
+              className={`px-2 py-0.5 rounded transition-colors ${
+                mapTheme === 'dark_osm'
+                  ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/40 font-bold'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              Dark Map
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapTheme('street_osm')}
+              className={`px-2 py-0.5 rounded transition-colors ${
+                mapTheme === 'street_osm'
+                  ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/40 font-bold'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              Street
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapTheme('satellite')}
+              className={`px-2 py-0.5 rounded transition-colors ${
+                mapTheme === 'satellite'
+                  ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/40 font-bold'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              Satellite
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={() => setPickMode(!pickMode)}
@@ -305,10 +342,20 @@ export default function RouteElevationMap({
           scrollWheelZoom={true}
           className={`h-full w-full z-0 ${pickMode ? 'cursor-crosshair' : ''}`}
         >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; CARTO'
-            url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-          />
+          {mapTheme === 'satellite' ? (
+            <TileLayer
+              key="satellite"
+              attribution="Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics"
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+            />
+          ) : (
+            <TileLayer
+              key={mapTheme}
+              className={mapTheme === 'dark_osm' ? 'osm-dark-tiles' : ''}
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+              url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+            />
+          )}
 
           <MapViewportSync waypoints={waypoints} routeId={route?.id} />
           <MapClickCapture pickMode={pickMode} onMapClick={onMapClick} />
