@@ -11,11 +11,13 @@ import {
   ArrowRight,
   MapPin,
 } from 'lucide-react';
+import ChargerPredictiveMaintenancePanel from '../components/ChargerPredictiveMaintenancePanel.jsx';
 
 export default function ChargingPage({ state, onTrigger }) {
   const telemetry = state?.telemetry || {};
   const modules = state?.modules || {};
   const m2 = modules.module_2_rerouter;
+  const m5 = modules.module_5_predictive_maintenance;
   const recCharger = m2?.recommended_charger;
   const allChargers = m2?.all_chargers || [];
 
@@ -153,6 +155,7 @@ export default function ChargingPage({ state, onTrigger }) {
                 <th className="py-2.5 px-3">Stalls</th>
                 <th className="py-2.5 px-3">Queue Wait</th>
                 <th className="py-2.5 px-3">Arrival SoC</th>
+                <th className="py-2.5 px-3">Health Risk</th>
                 <th className="py-2.5 px-3 text-right">Status</th>
               </tr>
             </thead>
@@ -160,6 +163,8 @@ export default function ChargingPage({ state, onTrigger }) {
               {allChargers.map((chg) => {
                 const isFault = chg.status === 'FAULT' || chg.status === 'OFFLINE';
                 const isRec = recCharger && recCharger.charger_id === chg.charger_id;
+                const hStatus = chg.health_status || 'Healthy';
+                const hScore = chg.health_risk_score ?? 0;
                 return (
                   <tr
                     key={chg.charger_id}
@@ -181,6 +186,19 @@ export default function ChargingPage({ state, onTrigger }) {
                     <td className="py-3 px-3">
                       <span className="font-bold text-white">{chg.projected_arrival_soc_pct}%</span>
                     </td>
+                    <td className="py-3 px-3">
+                      <span
+                        className={`px-2 py-0.5 rounded-[2px] text-[10px] font-bold border ${
+                          hStatus === 'Critical'
+                            ? 'bg-[#C90024]/20 text-[#C90024] border-[#C90024]/50'
+                            : hStatus === 'Warning'
+                            ? 'bg-amber-500/15 text-amber-400 border-amber-500/40'
+                            : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40'
+                        }`}
+                      >
+                        {hStatus.toUpperCase()} ({hScore})
+                      </span>
+                    </td>
                     <td className="py-3 px-3 text-right">
                       <span
                         className={`px-2 py-0.5 rounded-[2px] text-[10px] font-bold ${
@@ -199,6 +217,9 @@ export default function ChargingPage({ state, onTrigger }) {
           </table>
         </div>
       </div>
+
+      {/* Charger Predictive Maintenance Panel (Module 05 - Isolation Forest) */}
+      <ChargerPredictiveMaintenancePanel maintenance={m5} chargers={allChargers} />
     </div>
   );
 }

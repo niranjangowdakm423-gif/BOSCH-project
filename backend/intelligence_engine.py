@@ -1,17 +1,22 @@
 """
 Configure 2026 Hackathon - Real-Time EV Battery & Charging Intelligence Engine
-Implements the 4 Core Intelligence Modules:
+Implements the 5 Core Intelligence Modules:
 - Module 1: Topography & Curve Range Engine
 - Module 2: Smart Charger Rerouter
 - Module 3: Thermal Stress & SoH Guard
 - Module 4: Dynamic Eco-Coach
+- Module 5: Predictive Charger Maintenance (Isolation Forest)
 """
 
+import collections
 import math
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Deque, Dict, List, Optional, Tuple
+
+import numpy as np
+from sklearn.ensemble import IsolationForest
 
 # Ensure simulator/routes_data.py is importable
 SIM_DIR = Path(__file__).resolve().parent.parent / "simulator"
@@ -34,6 +39,41 @@ class EVIntelligenceEngine:
         }
         self.soh_pct: float = 98.64
         self.alert_seq: int = 1000
+        self.charger_telemetry_history: Dict[str, Deque[Dict[str, Any]]] = {}
+        self.charger_risk_trends: Dict[str, Deque[Dict[str, Any]]] = {}
+        self.charger_anomaly_model: IsolationForest = self._train_charger_isolation_forest()
+
+    def _train_charger_isolation_forest(self) -> IsolationForest:
+        """
+        Trains an Isolation Forest anomaly detector on nominal DC fast-charger
+        telemetry baselines:
+        [power_fluctuation_kw, power_delivery_ratio, session_duration_min,
+         connector_failures_24h, uptime_pct_24h, offline_events_24h]
+        """
+        rng = np.random.default_rng(42)
+        n_samples = 400
+        power_fluct = rng.uniform(0.4, 4.2, size=n_samples)
+        delivery_ratio = rng.uniform(0.84, 1.0, size=n_samples)
+        session_dur = rng.normal(28.0, 5.5, size=n_samples).clip(15.0, 45.0)
+        conn_failures = rng.choice([0, 0, 0, 0, 1], size=n_samples)
+        uptime_pct = rng.uniform(97.5, 100.0, size=n_samples)
+        offline_events = rng.choice([0, 0, 0, 1], size=n_samples)
+
+        baseline_x = np.column_stack([
+            power_fluct,
+            delivery_ratio,
+            session_dur,
+            conn_failures,
+            uptime_pct,
+            offline_events,
+        ])
+        model = IsolationForest(
+            n_estimators=100,
+            contamination=0.06,
+            random_state=42,
+        )
+        model.fit(baseline_x)
+        return model
 
     def get_dense_route(self, route_id: str) -> List[Dict[str, Any]]:
         if route_id not in self.dense_routes:
@@ -256,6 +296,7 @@ class EVIntelligenceEngine:
         telemetry: Dict[str, Any],
         chargers: List[Dict[str, Any]],
         module_1: Dict[str, Any],
+        module_5: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         route_id = telemetry.get("route_id", "nandi_hills")
         points = self.get_dense_route(route_id)
@@ -268,8 +309,15 @@ class EVIntelligenceEngine:
         steep_override = bool(scenarios.get("steep_climb", False))
         cap_kwh = ROUTES.get(route_id, ROUTES["nandi_hills"])["battery_capacity_kwh"]
 
+        # Map predictive maintenance assessments by charger_id
+        health_by_id: Dict[str, Dict[str, Any]] = {}
+        if module_5 and isinstance(module_5.get("stations"), list):
+            for st in module_5["stations"]:
+                health_by_id[st["charger_id"]] = st
+
         evaluated_chargers: List[Dict[str, Any]] = []
         faulted_chargers: List[str] = []
+        high_risk_excluded: List[str] = []
 
         for chg in chargers:
             chg_dist = float(chg.get("distance_along_route_km", 0.0))
@@ -313,8 +361,19 @@ class EVIntelligenceEngine:
             charge_time_min = round((kwh_to_add / max(30.0, avg_charge_power)) * 60.0, 1)
             total_stop_min = round(charge_time_min + float(chg.get("estimated_wait_min", 0)), 1)
 
+            # Predictive Maintenance Health integration
+            cid = chg.get("charger_id", "")
+            health_info = health_by_id.get(cid, {})
+            health_risk_score = float(health_info.get("health_risk_score", 0.0))
+            health_status = health_info.get("health_status", "Healthy")
+            is_high_risk_excluded = (health_status == "Critical") or (health_risk_score >= 70.0)
+            is_risk_deprioritized = (health_status == "Warning") and not is_high_risk_excluded
+
+            if is_high_risk_excluded and chg["name"] not in faulted_chargers:
+                high_risk_excluded.append(chg["name"])
+
             # Scoring function for optimal working charger recommendation
-            if status != "ONLINE" or not reachable:
+            if status != "ONLINE" or not reachable or is_high_risk_excluded:
                 score = -999.0
             else:
                 score = 100.0
@@ -329,6 +388,9 @@ class EVIntelligenceEngine:
                 score += (float(chg.get("max_power_kw", 150.0)) / 10.0)
                 score -= float(chg.get("estimated_wait_min", 0)) * 2.2
                 score -= dist_to_chg * 0.65
+                # Deprioritize Warning-tier or elevated-risk stations
+                if is_risk_deprioritized:
+                    score -= health_risk_score * 0.85
 
             enriched = dict(chg)
             enriched.update({
@@ -341,33 +403,40 @@ class EVIntelligenceEngine:
                 "total_stop_time_min": total_stop_min,
                 "reachable": reachable,
                 "meets_15pct_threshold": safe_15_buffer,
+                "health_risk_score": round(health_risk_score, 1),
+                "health_status": health_status,
+                "excluded_high_risk": is_high_risk_excluded,
+                "deprioritized_warning": is_risk_deprioritized,
                 "suitability_score": round(score, 1),
             })
             evaluated_chargers.append(enriched)
 
-        # Rank working reachable chargers
+        # Rank working reachable chargers (excluding Critical high-risk stations)
         working_candidates = [
-            c for c in evaluated_chargers if c["status"] == "ONLINE" and c["reachable"]
+            c for c in evaluated_chargers
+            if c["status"] == "ONLINE" and c["reachable"] and not c["excluded_high_risk"]
         ]
         working_candidates.sort(key=lambda c: c["suitability_score"], reverse=True)
         recommended = working_candidates[0] if working_candidates else None
 
-        # Determine whether rerouting is required (<15% arrival SoC, IMPOSSIBLE_SINGLE_CHARGE, or Charger Fault)
+        # Determine whether rerouting is required (<15% arrival SoC, IMPOSSIBLE_SINGLE_CHARGE, Charger Fault, or High Risk Exclusion)
         needs_charge_stop = (
             module_1["impossible_single_charge"]
             or module_1["projected_arrival_soc_pct"] < 15.0
             or current_soc < 22.0
             or len(faulted_chargers) > 0
+            or len(high_risk_excluded) > 0
         )
 
         if recommended and needs_charge_stop:
-            if len(faulted_chargers) > 0:
-                reroute_status = "FAULT_FAILOVER_REROUTE"
+            if len(faulted_chargers) > 0 or len(high_risk_excluded) > 0:
+                bypassed_name = faulted_chargers[0] if faulted_chargers else high_risk_excluded[0]
+                reroute_status = "FAULT_FAILOVER_REROUTE" if faulted_chargers else "HIGH_RISK_BYPASS_REROUTE"
                 severity = "CRITICAL" if module_1["impossible_single_charge"] else "WARNING"
                 reason = (
-                    f"Charger Fault detected at {faulted_chargers[0]}. Auto-rerouting to "
-                    f"{recommended['name']} ({recommended['max_power_kw']:.0f} kW, "
-                    f"{recommended['available_stalls']}/{recommended['total_stalls']} stalls free) — "
+                    f"{'Charger Fault' if faulted_chargers else 'High Predictive Failure Risk'} detected at {bypassed_name}. "
+                    f"Auto-rerouting to {recommended['name']} ({recommended['max_power_kw']:.0f} kW, "
+                    f"Health: {recommended['health_status']}, {recommended['available_stalls']}/{recommended['total_stalls']} stalls free) — "
                     f"arrive at {recommended['projected_arrival_soc_pct']:.1f}% SoC in {recommended['eta_minutes']:.0f} min."
                 )
             elif module_1["impossible_single_charge"] or current_soc < 20.0:
@@ -404,6 +473,7 @@ class EVIntelligenceEngine:
             "severity": severity,
             "reroute_active": needs_charge_stop and (recommended is not None),
             "faulted_chargers": faulted_chargers,
+            "high_risk_excluded_chargers": high_risk_excluded,
             "recommended_charger": recommended,
             "all_chargers": evaluated_chargers,
             "reason": reason,
@@ -629,6 +699,243 @@ class EVIntelligenceEngine:
         }
 
     # -------------------------------------------------------------------------
+    # MODULE 5: Predictive Charger Maintenance (Isolation Forest)
+    # -------------------------------------------------------------------------
+    def compute_module_5_predictive_maintenance(
+        self,
+        chargers: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        station_assessments: List[Dict[str, Any]] = []
+        maintenance_alerts: List[Dict[str, Any]] = []
+
+        healthy_count = 0
+        warning_count = 0
+        critical_count = 0
+        anomaly_count = 0
+        risk_scores: List[float] = []
+
+        for chg in chargers:
+            cid = chg.get("charger_id", "UNKNOWN")
+            name = chg.get("name", cid)
+            max_kw = max(50.0, float(chg.get("max_power_kw", 150.0)))
+            status = str(chg.get("status", "ONLINE")).upper()
+
+            delivered_kw = float(chg.get("delivered_power_kw", max_kw * 0.92))
+            reported_fluct_kw = float(chg.get("power_fluctuation_kw", 1.8))
+            session_dur_min = float(chg.get("session_duration_min", 28.0))
+            conn_failures = int(chg.get("connector_failures_24h", 0))
+            uptime_pct = float(chg.get("uptime_pct_24h", 99.2))
+            offline_events = int(chg.get("offline_events_24h", 0))
+
+            if status in ("FAULT", "OFFLINE"):
+                uptime_pct = min(uptime_pct, 72.0)
+                offline_events = max(offline_events, 4)
+                conn_failures = max(conn_failures, 3)
+
+            hist = self.charger_telemetry_history.setdefault(
+                cid, collections.deque(maxlen=30)
+            )
+            hist.append({
+                "timestamp": now_iso,
+                "delivered_power_kw": delivered_kw,
+                "power_fluctuation_kw": reported_fluct_kw,
+                "session_duration_min": session_dur_min,
+                "connector_failures_24h": conn_failures,
+                "uptime_pct_24h": uptime_pct,
+                "offline_events_24h": offline_events,
+            })
+
+            # Combine reported fluctuation with rolling observed power std
+            if len(hist) >= 3:
+                recent_powers = [h["delivered_power_kw"] for h in hist]
+                rolling_std_kw = float(np.std(recent_powers))
+            else:
+                rolling_std_kw = 0.0
+            effective_fluct_kw = round(max(reported_fluct_kw, rolling_std_kw), 2)
+            delivery_ratio = round(max(0.0, min(1.05, delivered_kw / max_kw)), 3)
+
+            feature_vec = np.array([[
+                effective_fluct_kw,
+                delivery_ratio,
+                session_dur_min,
+                float(conn_failures),
+                uptime_pct,
+                float(offline_events),
+            ]], dtype=float)
+
+            iso_pred = int(self.charger_anomaly_model.predict(feature_vec)[0])
+            iso_decision = float(self.charger_anomaly_model.decision_function(feature_vec)[0])
+            # Convert decision_function (typical range ~[-0.28, +0.22]) into 0..100 anomaly intensity
+            iso_anomaly_intensity = max(0.0, min(100.0, (0.16 - iso_decision) / 0.42 * 100.0))
+
+            # Domain-weighted risk factors (0..100)
+            fluct_risk = min(30.0, (effective_fluct_kw / 25.0) * 30.0)
+            delivery_deficit_risk = min(20.0, max(0.0, (0.85 - delivery_ratio) / 0.55) * 20.0)
+            session_dev = (
+                max(0.0, 12.0 - session_dur_min) * 1.4
+                if session_dur_min < 12.0
+                else max(0.0, session_dur_min - 45.0) * 0.7
+            )
+            session_risk = min(15.0, session_dev)
+            connector_risk = min(25.0, conn_failures * 6.5)
+            uptime_risk = min(25.0, max(0.0, 98.0 - uptime_pct) * 1.1 + offline_events * 3.0)
+            status_penalty = 25.0 if status in ("FAULT", "OFFLINE") else 0.0
+
+            domain_risk = (
+                fluct_risk
+                + delivery_deficit_risk
+                + session_risk
+                + connector_risk
+                + uptime_risk
+                + status_penalty
+            )
+            health_risk_score = round(
+                max(0.0, min(100.0, 0.35 * iso_anomaly_intensity + 0.65 * domain_risk)),
+                1,
+            )
+
+            if health_risk_score >= 70.0 or status in ("FAULT", "OFFLINE"):
+                health_status = "Critical"
+                critical_count += 1
+            elif health_risk_score >= 35.0:
+                health_status = "Warning"
+                warning_count += 1
+            else:
+                health_status = "Healthy"
+                healthy_count += 1
+
+            is_anomaly = (iso_pred == -1) or (health_risk_score >= 35.0)
+            if is_anomaly:
+                anomaly_count += 1
+
+            detected_anomalies: List[str] = []
+            recommended_actions: List[str] = []
+
+            if effective_fluct_kw >= 8.0:
+                detected_anomalies.append(
+                    f"Charging power instability (±{effective_fluct_kw:.1f} kW fluctuation)"
+                )
+                recommended_actions.append(
+                    "Inspect DC power module & liquid-cooled cable for thermal derating"
+                )
+            if delivery_ratio < 0.75:
+                detected_anomalies.append(
+                    f"Power output derating ({delivered_kw:.0f}/{max_kw:.0f} kW)"
+                )
+                recommended_actions.append(
+                    "Verify rectifier bank load-sharing & grid phase balance"
+                )
+            if conn_failures >= 1:
+                detected_anomalies.append(
+                    f"Connector lock/handshake failures ({conn_failures} in 24h)"
+                )
+                recommended_actions.append(
+                    "Run OCPP 2.0.1 CCS2 actuator & isolation bus diagnostics"
+                )
+            if uptime_pct < 95.0 or offline_events >= 2:
+                detected_anomalies.append(
+                    f"Intermittent connectivity ({uptime_pct:.1f}% uptime, {offline_events} drops)"
+                )
+                recommended_actions.append(
+                    "Schedule remote OCPP modem reset & inspect site UPS backup"
+                )
+            if session_dur_min < 12.0:
+                detected_anomalies.append(
+                    f"Premature session termination ({session_dur_min:.1f} min avg)"
+                )
+                recommended_actions.append(
+                    "Audit pilot-signal CP/PP handshake logs for premature aborts"
+                )
+            elif session_dur_min > 48.0:
+                detected_anomalies.append(
+                    f"Prolonged/stalled session duration ({session_dur_min:.1f} min)"
+                )
+                recommended_actions.append(
+                    "Check thermal throttling curve & idle-fee metering relay"
+                )
+            if status in ("FAULT", "OFFLINE") and not detected_anomalies:
+                detected_anomalies.append(f"Station reporting {status} state")
+                recommended_actions.append(
+                    "Dispatch field technician for immediate hardware triage"
+                )
+
+            if not recommended_actions:
+                recommended_actions.append("Continue nominal 1.5s telemetry monitoring")
+
+            trend_buf = self.charger_risk_trends.setdefault(
+                cid, collections.deque(maxlen=16)
+            )
+            trend_buf.append({
+                "timestamp": now_iso,
+                "risk_score": health_risk_score,
+                "health_status": health_status,
+            })
+
+            risk_scores.append(health_risk_score)
+            station_record = {
+                "charger_id": cid,
+                "name": name,
+                "status": status,
+                "health_risk_score": health_risk_score,
+                "health_status": health_status,
+                "is_anomaly": is_anomaly,
+                "isolation_forest_score": round(iso_decision, 4),
+                "telemetry_metrics": {
+                    "delivered_power_kw": round(delivered_kw, 1),
+                    "max_power_kw": round(max_kw, 1),
+                    "power_fluctuation_kw": effective_fluct_kw,
+                    "session_duration_min": round(session_dur_min, 1),
+                    "connector_failures_24h": conn_failures,
+                    "uptime_pct_24h": round(uptime_pct, 1),
+                    "offline_events_24h": offline_events,
+                },
+                "detected_anomalies": detected_anomalies,
+                "recommended_actions": recommended_actions,
+                "risk_trend": list(trend_buf),
+            }
+            station_assessments.append(station_record)
+
+            if health_status in ("Warning", "Critical"):
+                maintenance_alerts.append({
+                    "charger_id": cid,
+                    "station_name": name,
+                    "severity": "CRITICAL" if health_status == "Critical" else "WARNING",
+                    "health_risk_score": health_risk_score,
+                    "health_status": health_status,
+                    "anomalies": detected_anomalies,
+                    "recommended_action": recommended_actions[0],
+                    "timestamp": now_iso,
+                })
+
+        avg_risk = round(sum(risk_scores) / max(1, len(risk_scores)), 1)
+        if critical_count > 0:
+            overall_severity = "CRITICAL"
+            fleet_status = "CRITICAL_MAINTENANCE_REQUIRED"
+        elif warning_count > 0:
+            overall_severity = "WARNING"
+            fleet_status = "DEGRADED_CHARGER_WATCH"
+        else:
+            overall_severity = "NOMINAL"
+            fleet_status = "CORRIDOR_HEALTHY"
+
+        return {
+            "module_id": "M5_PREDICTIVE_MAINTENANCE",
+            "title": "Predictive Charger Maintenance",
+            "model": "IsolationForest (scikit-learn)",
+            "fleet_status": fleet_status,
+            "severity": overall_severity,
+            "total_stations": len(station_assessments),
+            "healthy_count": healthy_count,
+            "warning_count": warning_count,
+            "critical_count": critical_count,
+            "anomaly_count": anomaly_count,
+            "avg_risk_score": avg_risk,
+            "stations": station_assessments,
+            "maintenance_alerts": maintenance_alerts,
+        }
+
+    # -------------------------------------------------------------------------
     # Pipeline Orchestrator -> Produces `ev-processed` & `ev-alerts`
     # -------------------------------------------------------------------------
     def evaluate_all(
@@ -637,7 +944,8 @@ class EVIntelligenceEngine:
         chargers: List[Dict[str, Any]],
     ) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
         m1 = self.compute_module_1_range_engine(telemetry)
-        m2 = self.compute_module_2_charger_rerouter(telemetry, chargers, m1)
+        m5 = self.compute_module_5_predictive_maintenance(chargers)
+        m2 = self.compute_module_2_charger_rerouter(telemetry, chargers, m1, module_5=m5)
         m3 = self.compute_module_3_thermal_soh_guard(telemetry)
         m4 = self.compute_module_4_dynamic_eco_coach(telemetry, m1, m2, m3)
 
@@ -702,6 +1010,15 @@ class EVIntelligenceEngine:
                 m4["directive"],
             )
 
+        for maint_alert in m5.get("maintenance_alerts", []):
+            add_alert(
+                "MODULE 5 · PREDICTIVE MAINTENANCE",
+                f"CHARGER_{maint_alert['health_status'].upper()}_{maint_alert['charger_id']}",
+                maint_alert["severity"],
+                f"{maint_alert['health_status']} Charger Risk ({maint_alert['health_risk_score']:.0f}/100): {maint_alert['station_name']}",
+                f"{'; '.join(maint_alert['anomalies']) or 'Anomaly detected'}. Action: {maint_alert['recommended_action']}",
+            )
+
         route_id = telemetry.get("route_id", "nandi_hills")
         route_meta = ROUTES.get(route_id, ROUTES["nandi_hills"])
 
@@ -724,6 +1041,7 @@ class EVIntelligenceEngine:
                 "module_2_rerouter": m2,
                 "module_3_thermal": m3,
                 "module_4_eco_coach": m4,
+                "module_5_predictive_maintenance": m5,
             },
             "emitted_alerts": alerts,
         }

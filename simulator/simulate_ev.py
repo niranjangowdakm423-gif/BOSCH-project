@@ -254,12 +254,13 @@ class EVRouteSimulator:
         return {"status": "ignored", "trigger": trigger}
 
     def _update_charger_states(self, force_fault: Optional[bool] = None) -> List[Dict[str, Any]]:
-        """Updates charger availability, queue telemetry, and fault states."""
+        """Updates charger availability, queue telemetry, fault states, and OCPP health telemetry."""
         cur_dist = self.points[self.step_idx]["distance_km"]
         ahead_chargers = [c for c in self.chargers if c["distance_along_route_km"] >= cur_dist - 2.0]
         nearest_ahead_id = ahead_chargers[0]["charger_id"] if ahead_chargers else self.chargers[-1]["charger_id"]
 
         for idx, chg in enumerate(self.chargers):
+            max_kw = float(chg.get("max_power_kw", 150.0))
             if self.scenarios["charger_fault"] or force_fault is True:
                 # Fault out the primary nearest upcoming charger so Module 2 reroutes automatically
                 if chg["charger_id"] == nearest_ahead_id or idx == len(self.chargers) - 1:
@@ -268,12 +269,24 @@ class EVRouteSimulator:
                     chg["queue_count"] = 4
                     chg["estimated_wait_min"] = 45
                     chg["fault_code"] = "ERR_DC_ISOLATION_BUS_04"
+                    chg["delivered_power_kw"] = round(max_kw * random.uniform(0.12, 0.35), 1)
+                    chg["power_fluctuation_kw"] = round(random.uniform(22.0, 38.0), 1)
+                    chg["session_duration_min"] = round(random.uniform(3.0, 9.0), 1)
+                    chg["connector_failures_24h"] = 6 + (self.step_idx % 3)
+                    chg["offline_events_24h"] = 5
+                    chg["uptime_pct_24h"] = round(random.uniform(62.0, 74.0), 1)
                 else:
                     chg["status"] = "ONLINE"
                     chg["available_stalls"] = max(2, chg["total_stalls"] - 2)
                     chg["queue_count"] = 0
                     chg["estimated_wait_min"] = 0
                     chg["fault_code"] = None
+                    chg["delivered_power_kw"] = round(max_kw * random.uniform(0.86, 0.96), 1)
+                    chg["power_fluctuation_kw"] = round(random.uniform(1.2, 3.8), 1)
+                    chg["session_duration_min"] = round(random.uniform(22.0, 36.0), 1)
+                    chg["connector_failures_24h"] = 0
+                    chg["offline_events_24h"] = 0
+                    chg["uptime_pct_24h"] = round(random.uniform(98.5, 99.9), 1)
             else:
                 chg["status"] = "ONLINE"
                 # Subtle organic queue fluctuation
@@ -282,6 +295,23 @@ class EVRouteSimulator:
                 chg["queue_count"] = 0 if chg["available_stalls"] > 1 else 1
                 chg["estimated_wait_min"] = chg["queue_count"] * 5
                 chg["fault_code"] = None
+
+                # Simulate realistic mild degradation on a secondary station (idx == 2) during certain ticks
+                # so Predictive Maintenance surfaces Warning-level early signals organically
+                if idx == 2 and (self.step_idx % 20) >= 10:
+                    chg["delivered_power_kw"] = round(max_kw * random.uniform(0.58, 0.76), 1)
+                    chg["power_fluctuation_kw"] = round(random.uniform(11.5, 17.5), 1)
+                    chg["session_duration_min"] = round(random.uniform(48.0, 66.0), 1)
+                    chg["connector_failures_24h"] = 2
+                    chg["offline_events_24h"] = 2
+                    chg["uptime_pct_24h"] = round(random.uniform(86.0, 91.5), 1)
+                else:
+                    chg["delivered_power_kw"] = round(max_kw * random.uniform(0.88, 0.97), 1)
+                    chg["power_fluctuation_kw"] = round(random.uniform(0.8, 3.5), 1)
+                    chg["session_duration_min"] = round(random.uniform(20.0, 38.0), 1)
+                    chg["connector_failures_24h"] = 0
+                    chg["offline_events_24h"] = 0
+                    chg["uptime_pct_24h"] = round(random.uniform(98.4, 99.9), 1)
 
             chg["timestamp"] = datetime.now(timezone.utc).isoformat()
             chg["route_id"] = self.route_id

@@ -239,6 +239,7 @@ class CondenseStreamManager:
 
         self.last_topic_payloads[self.topic_telemetry] = telemetry
         self.last_topic_payloads[self.topic_charger] = chargers[0] if chargers else {}
+        m5 = processed_frame["modules"]["module_5_predictive_maintenance"]
         self.last_topic_payloads[self.topic_processed] = {
             "vehicle_id": processed_frame["vehicle_id"],
             "timestamp": processed_frame["timestamp"],
@@ -247,6 +248,8 @@ class CondenseStreamManager:
             "m2_reroute_status": processed_frame["modules"]["module_2_rerouter"]["reroute_status"],
             "m3_thermal_state": processed_frame["modules"]["module_3_thermal"]["thermal_state"],
             "m4_eco_speed_cap_kmh": processed_frame["modules"]["module_4_eco_coach"]["recommended_max_speed_kmh"],
+            "m5_fleet_status": m5["fleet_status"],
+            "m5_avg_risk_score": m5["avg_risk_score"],
         }
         if new_alerts:
             self.last_topic_payloads[self.topic_alerts] = new_alerts[0]
@@ -275,6 +278,37 @@ class CondenseStreamManager:
 
         self._publish_processed_to_kafka(processed_frame, new_alerts)
 
+        charger_maintenance_payload = {
+            "fleet_status": m5["fleet_status"],
+            "severity": m5["severity"],
+            "avg_risk_score": m5["avg_risk_score"],
+            "healthy_count": m5["healthy_count"],
+            "warning_count": m5["warning_count"],
+            "critical_count": m5["critical_count"],
+            "anomaly_count": m5["anomaly_count"],
+            "health_scores": {
+                st["charger_id"]: {
+                    "name": st["name"],
+                    "health_risk_score": st["health_risk_score"],
+                    "health_status": st["health_status"],
+                    "is_anomaly": st["is_anomaly"],
+                }
+                for st in m5["stations"]
+            },
+            "anomaly_alerts": m5["maintenance_alerts"],
+            "maintenance_recommendations": [
+                {
+                    "charger_id": st["charger_id"],
+                    "name": st["name"],
+                    "health_status": st["health_status"],
+                    "actions": st["recommended_actions"],
+                }
+                for st in m5["stations"]
+                if st["recommended_actions"]
+            ],
+            "stations": m5["stations"],
+        }
+
         envelope: Dict[str, Any] = {
             "type": "TELEMETRY_INTELLIGENCE_UPDATE",
             "timestamp": processed_frame["timestamp"],
@@ -283,6 +317,7 @@ class CondenseStreamManager:
             "telemetry": processed_frame["telemetry"],
             "chargers": processed_frame["chargers"],
             "modules": processed_frame["modules"],
+            "charger_maintenance": charger_maintenance_payload,
             "alerts": list(self.alert_feed)[:25],
             "history": list(self.telemetry_history),
             "condense_meta": {
@@ -404,6 +439,14 @@ async def health_check() -> Dict[str, Any]:
 @app.get("/api/state")
 async def get_current_state() -> Dict[str, Any]:
     return stream_manager.latest_state or {}
+
+
+@app.get("/api/charger-maintenance")
+async def get_charger_maintenance() -> Dict[str, Any]:
+    state = stream_manager.latest_state or {}
+    return state.get("charger_maintenance") or (
+        state.get("modules", {}).get("module_5_predictive_maintenance", {})
+    )
 
 
 @app.get("/api/routes")
