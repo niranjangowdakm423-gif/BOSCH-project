@@ -22,7 +22,13 @@ export default function MonitoringPage({ state, wsConnected }) {
 
   const [activeTab, setActiveTab] = useState('alerts');
   const [selectedTopic, setSelectedTopic] = useState('ev-telemetry');
-  const topics = ['ev-telemetry', 'charger-status', 'ev-processed', 'ev-alerts'];
+  const topics = [
+    'ev-telemetry',
+    'charger-status',
+    'ev-processed',
+    'ev-alerts',
+    'charger-maintenance',
+  ];
 
   return (
     <div className="space-y-6">

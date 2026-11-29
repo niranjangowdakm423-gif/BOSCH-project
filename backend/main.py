@@ -113,6 +113,7 @@ class CondenseStreamManager:
         self.topic_charger = os.getenv("KAFKA_TOPIC_CHARGER", "charger-status")
         self.topic_processed = os.getenv("KAFKA_TOPIC_PROCESSED", "ev-processed")
         self.topic_alerts = os.getenv("KAFKA_TOPIC_ALERTS", "ev-alerts")
+        self.topic_maintenance = os.getenv("KAFKA_TOPIC_MAINTENANCE", "charger-maintenance")
 
         self.bootstrap_servers = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
         self.security_protocol = os.getenv("KAFKA_SECURITY_PROTOCOL", "SASL_SSL")
@@ -130,6 +131,7 @@ class CondenseStreamManager:
             self.topic_charger: 0,
             self.topic_processed: 0,
             self.topic_alerts: 0,
+            self.topic_maintenance: 0,
         }
         self.last_topic_payloads: Dict[str, Any] = {}
         self.running = True
@@ -168,13 +170,15 @@ class CondenseStreamManager:
                 self.topic_alerts,
                 self.topic_telemetry,
                 self.topic_charger,
+                self.topic_maintenance,
             ])
             logger.info(
-                "Subscribed Confluent Kafka Consumer to [%s, %s, %s, %s] on %s (%s)",
+                "Subscribed Confluent Kafka Consumer to [%s, %s, %s, %s, %s] on %s (%s)",
                 self.topic_processed,
                 self.topic_alerts,
                 self.topic_telemetry,
                 self.topic_charger,
+                self.topic_maintenance,
                 self.bootstrap_servers,
                 self.security_protocol,
             )
@@ -216,6 +220,29 @@ class CondenseStreamManager:
                     value=json.dumps(alt).encode("utf-8"),
                     callback=self._delivery_cb,
                 )
+            maint_payload = processed_frame["modules"].get("module_5_predictive_maintenance")
+            if maint_payload:
+                self.producer.produce(
+                    topic=self.topic_maintenance,
+                    key=vehicle_key,
+                    value=json.dumps({
+                        "timestamp": processed_frame["timestamp"],
+                        "fleet_status": maint_payload["fleet_status"],
+                        "avg_risk_score": maint_payload["avg_risk_score"],
+                        "stations": [
+                            {
+                                "charger_id": st["charger_id"],
+                                "name": st["name"],
+                                "health_risk_score": st["health_risk_score"],
+                                "health_status": st["health_status"],
+                                "is_anomaly": st["is_anomaly"],
+                                "recommended_actions": st["recommended_actions"],
+                            }
+                            for st in maint_payload.get("stations", [])
+                        ],
+                    }).encode("utf-8"),
+                    callback=self._delivery_cb,
+                )
             self.producer.poll(0)
         except Exception:
             pass
@@ -236,10 +263,19 @@ class CondenseStreamManager:
         self.stream_Counters[self.topic_charger] += len(chargers)
         self.stream_Counters[self.topic_processed] += 1
         self.stream_Counters[self.topic_alerts] += len(new_alerts)
+        self.stream_Counters[self.topic_maintenance] += 1
 
         self.last_topic_payloads[self.topic_telemetry] = telemetry
         self.last_topic_payloads[self.topic_charger] = chargers[0] if chargers else {}
         m5 = processed_frame["modules"]["module_5_predictive_maintenance"]
+        self.last_topic_payloads[self.topic_maintenance] = {
+            "timestamp": processed_frame["timestamp"],
+            "fleet_status": m5["fleet_status"],
+            "avg_risk_score": m5["avg_risk_score"],
+            "healthy_count": m5["healthy_count"],
+            "warning_count": m5["warning_count"],
+            "critical_count": m5["critical_count"],
+        }
         self.last_topic_payloads[self.topic_processed] = {
             "vehicle_id": processed_frame["vehicle_id"],
             "timestamp": processed_frame["timestamp"],
