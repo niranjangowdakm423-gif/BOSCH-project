@@ -965,7 +965,7 @@ class EVIntelligenceEngine:
         now_iso = datetime.now(timezone.utc).isoformat()
         alerts: List[Dict[str, Any]] = []
 
-        def add_alert(module_tag: str, code: str, severity: str, title: str, message: str) -> None:
+        def add_alert(module_tag: str, code: str, severity: str, title: str, message: str, directive: str = "") -> None:
             self.alert_seq += 1
             alerts.append({
                 "alert_id": f"ALT-{self.alert_seq}",
@@ -977,6 +977,7 @@ class EVIntelligenceEngine:
                 "severity": severity,
                 "title": title,
                 "message": message,
+                "directive": directive or m4.get("directive", "Engage Eco-Coach / Smart Rerouter"),
             })
 
         if m1["impossible_single_charge"]:
@@ -1024,13 +1025,15 @@ class EVIntelligenceEngine:
             )
 
         for maint_alert in m5.get("maintenance_alerts", []):
-            add_alert(
-                "MODULE 5 · PREDICTIVE MAINTENANCE",
-                f"CHARGER_{maint_alert['health_status'].upper()}_{maint_alert['charger_id']}",
-                maint_alert["severity"],
-                f"{maint_alert['health_status']} Charger Risk ({maint_alert['health_risk_score']:.0f}/100): {maint_alert['station_name']}",
-                f"{'; '.join(maint_alert['anomalies']) or 'Anomaly detected'}. Action: {maint_alert['recommended_action']}",
-            )
+            if maint_alert.get("health_status") == "Critical":
+                add_alert(
+                    "MODULE 5 · PREDICTIVE MAINTENANCE",
+                    f"CHARGER_{maint_alert['health_status'].upper()}_{maint_alert['charger_id']}",
+                    maint_alert["severity"],
+                    f"{maint_alert['health_status']} Charger Risk ({maint_alert['health_risk_score']:.0f}/100): {maint_alert['station_name']}",
+                    f"{'; '.join(maint_alert['anomalies']) or 'Anomaly detected'}. Action: {maint_alert['recommended_action']}",
+                    directive=maint_alert["recommended_action"],
+                )
 
         route_id = telemetry.get("route_id", "nandi_hills")
         route_meta = ROUTES.get(route_id, ROUTES["nandi_hills"])

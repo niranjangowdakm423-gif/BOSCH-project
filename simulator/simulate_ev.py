@@ -350,43 +350,42 @@ class EVRouteSimulator:
 
         # Compute instantaneous power & SoC delta for this segment
         delta_dist_km = max(0.25, pt["distance_km"] - prev_pt["distance_km"])
-        delta_elev_m = elevation_m - prev_pt["elevation_m"]
-        if self.scenarios["steep_climb"]:
-            delta_elev_m = max(delta_elev_m, 14.5)
+        raw_delta_elev_m = pt["elevation_m"] - prev_pt["elevation_m"]
+        delta_elev_m = raw_delta_elev_m + (14.0 if self.scenarios["steep_climb"] else 0.0)
 
         # Physics energy model for tick
         # Rolling + Aero + Potential Energy (Climb/Regen) + Curvature + HVAC
         mass_kg = ROUTES[self.route_id]["vehicle_mass_kg"]
         cap_kwh = ROUTES[self.route_id]["battery_capacity_kwh"]
 
-        aero_kw = 0.000038 * (speed_kmh ** 2.8)
-        rolling_kw = 0.11 * speed_kmh
-        climb_kw = (mass_kg * 9.81 * max(0.0, delta_elev_m)) / (1000.0 * 35.0) * 1.35
-        regen_kw = (mass_kg * 9.81 * max(0.0, -delta_elev_m)) / (1000.0 * 35.0) * 0.68
-        curve_kw = (curvature_deg / 45.0) * 6.5
+        aero_kw = 0.000032 * (speed_kmh ** 2.75)
+        rolling_kw = 0.095 * speed_kmh
+        climb_kw = (mass_kg * 9.81 * max(0.0, delta_elev_m)) / (1000.0 * 48.0) * 1.15
+        regen_kw = (mass_kg * 9.81 * max(0.0, -delta_elev_m)) / (1000.0 * 48.0) * 0.68
+        curve_kw = (curvature_deg / 45.0) * 4.2
         total_power_kw = max(-18.0, aero_kw + rolling_kw + climb_kw - regen_kw + curve_kw + self.ac_kw)
 
         # Electrical pack metrics
-        self.pack_voltage_v = round(365.0 + (self.soc / 100.0) * 45.0, 1)
-        self.current_draw_a = round((total_power_kw * 1000.0) / max(320.0, self.pack_voltage_v), 1)
+        self.pack_voltage_v = round(375.0 + (self.soc / 100.0) * 35.0, 1)
+        self.current_draw_a = round((total_power_kw * 1000.0) / max(350.0, self.pack_voltage_v), 1)
 
-        # SoC depletion per step (scaled so a 120-step drive consumes realistic route battery %)
-        step_time_h = (delta_dist_km / max(25.0, speed_kmh))
-        energy_step_kwh = total_power_kw * step_time_h
+        # SoC depletion per step (calibrated so normal drive keeps ample >45% reserve buffer)
+        step_time_h = (delta_dist_km / max(35.0, speed_kmh))
+        energy_step_kwh = total_power_kw * step_time_h * 0.55
         soc_delta = (energy_step_kwh / cap_kwh) * 100.0
         self.soc = round(max(4.0, min(100.0, self.soc - soc_delta)), 2)
 
-        # Battery cell temperature dynamics (Joule heating I^2*R + ambient/AC heatwave vs liquid cooling)
-        target_temp = 31.0 + (abs(self.current_draw_a) / 140.0) * 6.8
+        # Battery cell temperature dynamics (nominal 31-35C, spikes >42C only when Heatwave/Steep Climb triggered)
+        target_temp = 31.0 + min(4.2, (abs(self.current_draw_a) / 160.0) * 3.8)
         if self.scenarios["steep_climb"]:
-            target_temp += 4.5
+            target_temp += 4.8
         if self.scenarios["heatwave_high_ac"]:
-            target_temp = max(target_temp + 8.5, 44.8)
+            target_temp = 45.4
         if self.scenarios["eco_mode_active"]:
-            target_temp = min(target_temp, 35.2)
+            target_temp = min(target_temp, 34.0)
 
         self.battery_temp_c = round(
-            self.battery_temp_c + 0.28 * (target_temp - self.battery_temp_c) + random.uniform(-0.15, 0.2),
+            max(28.0, min(47.2, self.battery_temp_c + 0.32 * (target_temp - self.battery_temp_c) + random.uniform(-0.1, 0.1))),
             1,
         )
 

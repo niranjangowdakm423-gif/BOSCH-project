@@ -36,7 +36,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
         "total_distance_km": 61.8,
         "battery_capacity_kwh": 75.0,
         "vehicle_mass_kg": 2180.0,
-        "default_start_soc": 58.0,
+        "default_start_soc": 78.0,
         "description": "Urban exit via Hebbal & Yelahanka followed by a 560m vertical ascent across 38 tight hairpin turns on Nandi Ghat.",
         "waypoints": [
             {"name": "MG Road / Cubbon Park", "lat": 12.9756, "lon": 77.5995, "elevation_m": 918.0, "curvature_deg": 6.0, "target_speed_kmh": 45.0, "dist_km": 0.0},
@@ -137,7 +137,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
         "total_distance_km": 143.4,
         "battery_capacity_kwh": 75.0,
         "vehicle_mass_kg": 2180.0,
-        "default_start_soc": 52.0,
+        "default_start_soc": 76.0,
         "description": "High-speed 100 km/h intercity expressway across rolling Deccan granite terrain via Ramanagara, Channapatna, and Mandya.",
         "waypoints": [
             {"name": "Nayandahalli Junction", "lat": 12.9416, "lon": 77.5231, "elevation_m": 895.0, "curvature_deg": 7.0, "target_speed_kmh": 60.0, "dist_km": 0.0},

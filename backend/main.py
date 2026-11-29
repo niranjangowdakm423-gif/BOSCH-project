@@ -254,8 +254,12 @@ class CondenseStreamManager:
         chargers: Optional[List[Dict[str, Any]]] = None,
         source: str = "condense-stream",
     ) -> Dict[str, Any]:
-        if chargers is None:
-            chargers = self.embedded_sim.chargers
+        t_route_id = telemetry.get("route_id", self.embedded_sim.route_id)
+        if chargers is None or any(c.get("route_id", t_route_id) != t_route_id for c in chargers):
+            if t_route_id == self.embedded_sim.route_id:
+                chargers = self.embedded_sim.chargers
+            else:
+                chargers = ROUTES.get(t_route_id, ROUTES["nandi_hills"])["chargers"]
 
         processed_frame, new_alerts = self.engine.evaluate_all(telemetry, chargers)
 
@@ -291,13 +295,25 @@ class CondenseStreamManager:
         if new_alerts:
             self.last_topic_payloads[self.topic_alerts] = new_alerts[0]
 
-        # Prepend non-duplicate alerts to live alert feed
-        for alt in reversed(new_alerts):
-            if not self.alert_feed or (
-                self.alert_feed[0]["code"] != alt["code"]
-                or self.alert_feed[0]["title"] != alt["title"]
-            ):
-                self.alert_feed.appendleft(alt)
+        # Prepend non-duplicate alerts to live alert feed; auto-clear when nominal
+        active_scen = telemetry.get("active_scenarios", {})
+        any_scenario_on = any(
+            bool(active_scen.get(k))
+            for k in ("steep_climb", "heatwave_high_ac", "charger_fault", "critical_low_soc")
+        )
+        if not new_alerts and not any_scenario_on:
+            self.alert_feed.clear()
+        else:
+            existing_ids = {a.get("alert_id") for a in self.alert_feed}
+            for alt in reversed(new_alerts):
+                if alt.get("alert_id") in existing_ids:
+                    continue
+                if not self.alert_feed or (
+                    self.alert_feed[0].get("code") != alt.get("code")
+                    or self.alert_feed[0].get("title") != alt.get("title")
+                ):
+                    self.alert_feed.appendleft(alt)
+                    existing_ids.add(alt.get("alert_id"))
 
         # Record history point for sparkline charts
         self.telemetry_history.append({
@@ -391,17 +407,19 @@ class CondenseStreamManager:
                 payload = json.loads(msg.value().decode("utf-8"))
 
                 if topic == self.topic_telemetry:
-                    self.last_external_ingest_ts = time.time()
-                    env = self.process_raw_event(payload, None, source="kafka:ev-telemetry")
-                    asyncio.run_coroutine_threadsafe(self.ws_hub.broadcast_json(env), loop)
+                    if payload.get("route_id") == self.embedded_sim.route_id and (
+                        time.time() - self.last_external_ingest_ts
+                    ) < 2.8:
+                        env = self.process_raw_event(payload, None, source="kafka:ev-telemetry")
+                        asyncio.run_coroutine_threadsafe(self.ws_hub.broadcast_json(env), loop)
                 elif topic == self.topic_charger:
-                    # Update matching charger state in memory
-                    cid = payload.get("charger_id")
-                    for idx, chg in enumerate(self.embedded_sim.chargers):
-                        if chg["charger_id"] == cid:
-                            self.embedded_sim.chargers[idx].update(payload)
+                    if payload.get("route_id") == self.embedded_sim.route_id:
+                        cid = payload.get("charger_id")
+                        for idx, chg in enumerate(self.embedded_sim.chargers):
+                            if chg["charger_id"] == cid:
+                                self.embedded_sim.chargers[idx].update(payload)
                 elif topic == self.topic_alerts:
-                    self.alert_feed.appendleft(payload)
+                    self.last_topic_payloads[self.topic_alerts] = payload
             except Exception:
                 time.sleep(0.5)
 
