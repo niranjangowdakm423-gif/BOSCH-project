@@ -23,6 +23,7 @@ from confluent_kafka import Consumer, KafkaError, KafkaException, Producer
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 # Import shared simulator & routes
@@ -649,6 +650,12 @@ async def websocket_telemetry_endpoint(websocket: WebSocket) -> None:
         stream_manager.ws_hub.disconnect(websocket)
     except Exception:
         stream_manager.ws_hub.disconnect(websocket)
+
+
+# Serve production React build (`frontend/dist`) directly from FastAPI when available
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if FRONTEND_DIST.exists():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIST), html=True), name="frontend")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: bosch-evovolt-condense-2026
+    runtime: docker
+    plan: free
+    envVars:
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        value: 20.219.168.118:9093
+      - key: KAFKA_SECURITY_PROTOCOL
+        value: SASL_PLAINTEXT
+      - key: KAFKA_SASL_MECHANISM
+        value: SCRAM-SHA-512
+      - key: KAFKA_SASL_USERNAME
+        value: vikings
+      - key: KAFKA_SASL_PASSWORD
+        sync: false
+      - key: KAFKA_CONSUMER_GROUP
+        value: vikings_bosch-ev-intelligence-group-2026
+      - key: KAFKA_TOPIC_TELEMETRY
+        value: vikings_ev-telemetry
+      - key: KAFKA_TOPIC_CHARGER
+        value: vikings_charger-status
+      - key: KAFKA_TOPIC_PROCESSED
+        value: vikings_ev-processed
+      - key: KAFKA_TOPIC_ALERTS
+        value: vikings_ev-alerts
+      - key: KAFKA_TOPIC_MAINTENANCE
+        value: vikings_charger-maintenance

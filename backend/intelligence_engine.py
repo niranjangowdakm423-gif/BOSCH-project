@@ -176,6 +176,8 @@ class EVIntelligenceEngine:
         )
 
         to_soc = lambda kwh: round((kwh / cap_kwh) * 100.0, 2)
+        to_wh_km = lambda kwh: round((kwh * 1000.0) / max(0.25, rem_dist_km), 1)
+        aero_only_kwh = rem_dist_km * aero_kwh_per_km
 
         return {
             "distance_km": round(rem_dist_km, 2),
@@ -188,6 +190,11 @@ class EVIntelligenceEngine:
             "regen_recovery_soc_pct": to_soc(regen_energy_kwh),
             "curvature_penalty_soc_pct": to_soc(curvature_energy_kwh),
             "ac_load_soc_pct": to_soc(ac_energy_kwh),
+            "elevation_climb_wh_per_km": to_wh_km(climb_energy_kwh),
+            "regen_recovery_wh_per_km": to_wh_km(regen_energy_kwh),
+            "aero_drag_wh_per_km": to_wh_km(aero_only_kwh),
+            "curve_penalty_wh_per_km": to_wh_km(curvature_energy_kwh),
+            "hvac_wh_per_km": to_wh_km(ac_energy_kwh),
             "required_soc_pct": to_soc(total_energy_kwh),
             "required_energy_kwh": round(total_energy_kwh, 2),
             "travel_time_min": round(travel_time_h * 60.0, 1),
@@ -279,13 +286,19 @@ class EVIntelligenceEngine:
             "range_delta_km": round(dynamic_range_km - flat_epa_range_km, 1),
             "eta_minutes": energy["travel_time_min"],
             "breakdown": {
-                "base_drive_soc_pct": energy["base_drive_soc_pct"],
-                "elevation_penalty_soc_pct": energy["elevation_penalty_soc_pct"],
-                "regen_recovery_soc_pct": energy["regen_recovery_soc_pct"],
-                "curvature_penalty_soc_pct": energy["curvature_penalty_soc_pct"],
-                "ac_load_soc_pct": energy["ac_load_soc_pct"],
+                "base_drive_soc_pct": energy.get("base_drive_soc_pct", 0.2),
+                "elevation_penalty_soc_pct": energy.get("elevation_penalty_soc_pct", 0.0),
+                "regen_recovery_soc_pct": energy.get("regen_recovery_soc_pct", 0.0),
+                "curvature_penalty_soc_pct": energy.get("curvature_penalty_soc_pct", 0.0),
+                "ac_load_soc_pct": energy.get("ac_load_soc_pct", 0.1),
+                "elevation_climb_wh_per_km": energy.get("elevation_climb_wh_per_km", 0.0),
+                "regen_recovery_wh_per_km": energy.get("regen_recovery_wh_per_km", 0.0),
+                "aero_drag_wh_per_km": energy.get("aero_drag_wh_per_km", 48.0),
+                "curve_penalty_wh_per_km": energy.get("curve_penalty_wh_per_km", 0.0),
+                "hvac_wh_per_km": energy.get("hvac_wh_per_km", 15.0),
             },
             "summary": summary,
+            "directive": summary,
         }
 
     # -------------------------------------------------------------------------

@@ -32,7 +32,8 @@ export default function MonitoringPage({ state, wsConnected }) {
           'ev-alerts',
           'vikings_charger-maintenance',
         ];
-  const [selectedTopic, setSelectedTopic] = useState('ev-telemetry');
+  const [selectedTopic, setSelectedTopic] = useState('vikings_ev-telemetry');
+  const activeTopic = topics.includes(selectedTopic) ? selectedTopic : topics[0];
 
   return (
     <div className="space-y-6">
@@ -208,7 +209,7 @@ export default function MonitoringPage({ state, wsConnected }) {
                     type="button"
                     onClick={() => setSelectedTopic(t)}
                     className={`px-3 py-1 rounded-[2px] text-xs font-bold transition-all ${
-                      selectedTopic === t
+                      activeTopic === t
                         ? 'bg-[#C90024] text-white'
                         : 'bg-[#0A0A0A] border border-[#262626] text-[#888888] hover:text-white'
                     }`}
@@ -219,10 +220,30 @@ export default function MonitoringPage({ state, wsConnected }) {
               </div>
             </div>
 
-            <div className="bg-[#050505] rounded-[2px] p-4 border border-[#262626] max-h-[300px] overflow-auto">
-              <pre className="text-white text-[11px] leading-relaxed">
-                {JSON.stringify(lastPayloads[selectedTopic] || { message: 'Waiting for topic message frame...' }, null, 2)}
-              </pre>
+            <div className="bg-[#050505] rounded-[2px] p-4 border border-[#262626]">
+              {lastPayloads[activeTopic] ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                  {Object.entries(lastPayloads[activeTopic])
+                    .filter(([, v]) => typeof v !== 'object' || v === null)
+                    .map(([k, v]) => (
+                      <div
+                        key={k}
+                        className="bg-[#111111] border border-[#262626] rounded-[2px] p-2.5"
+                      >
+                        <div className="text-[10px] text-[#888888] uppercase truncate">
+                          {k.replace(/_/g, ' ')}
+                        </div>
+                        <div className="text-white font-bold text-xs mt-1 truncate">
+                          {String(v)}
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              ) : (
+                <div className="py-8 text-center text-[#888888]">
+                  Awaiting live Kafka frame on `{activeTopic}`...
+                </div>
+              )}
             </div>
           </div>
         )}
