@@ -26,7 +26,7 @@ import {
  * - Mid-Climb: Amber (#F59E0B)
  * - Steep Summit: Crimson (#F43F5E)
  */
-export function getElevationColor(elevationM, minElev = 0, maxElev = 1500) {
+function getElevationColor(elevationM, minElev = 0, maxElev = 1500) {
   const ratio = Math.max(
     0,
     Math.min(1, (elevationM - minElev) / Math.max(1, maxElev - minElev))
@@ -250,40 +250,42 @@ export default function RouteElevationMap({
   const evLon = telemetry?.lon ?? 77.5995;
 
   return (
-    <div className="bg-[#0B101B] border border-slate-800/90 rounded-xl overflow-hidden flex flex-col shadow-2xl">
+    <div className="bg-platform-navy border border-slate-800/90 rounded-2xl overflow-hidden flex flex-col shadow-premium">
       {/* Map Header Bar */}
-      <div className="px-4 py-2.5 bg-[#0E1525] border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+      <div className="px-4 py-3 bg-[#0F1829] border-b border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-          <span className="font-display font-semibold text-xs tracking-wider uppercase text-slate-200">
-            GLOBAL TOPOGRAPHY &amp; ELEVATION TELEMETRY MAP
-          </span>
-          <span className="text-[11px] font-mono text-cyan-300 bg-cyan-950/60 border border-cyan-500/30 px-2 py-0.5 rounded flex items-center gap-1">
-            <Globe className="w-3 h-3 text-cyan-400" />
-            {route?.name} ({route?.country || 'Global'})
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse" />
+            <span className="font-display font-bold text-xs tracking-wider uppercase text-white">
+              Corridor Topography &amp; Elevation Map
+            </span>
+          </div>
+          <span className="text-[11px] font-mono text-sky-300 bg-sky-950/70 border border-sky-500/30 px-2.5 py-0.5 rounded-md flex items-center gap-1.5 font-medium">
+            <Globe className="w-3.5 h-3.5 text-sky-400" />
+            {route?.name} <span className="opacity-60">({route?.country || 'Global'})</span>
           </span>
         </div>
 
         {/* Map-Click Route Picker Toggle + Map Style Switcher + Elevation Color Scale Legend */}
-        <div className="flex items-center gap-2.5 text-[11px] font-mono text-slate-400 flex-wrap">
-          <div className="flex items-center bg-[#070B12] p-0.5 rounded border border-slate-800 text-[10px]">
+        <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400 flex-wrap">
+          <div className="flex items-center bg-[#070D18] p-0.5 rounded-lg border border-slate-800 text-[10px]">
             <button
               type="button"
               onClick={() => setMapTheme('dark_osm')}
-              className={`px-2 py-0.5 rounded transition-colors ${
+              className={`px-2.5 py-1 rounded-md transition-all ${
                 mapTheme === 'dark_osm'
-                  ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/40 font-bold'
+                  ? 'bg-sky-500 text-slate-950 font-bold shadow-sm'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              Dark Map
+              Cockpit
             </button>
             <button
               type="button"
               onClick={() => setMapTheme('street_osm')}
-              className={`px-2 py-0.5 rounded transition-colors ${
+              className={`px-2.5 py-1 rounded-md transition-all ${
                 mapTheme === 'street_osm'
-                  ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/40 font-bold'
+                  ? 'bg-sky-500 text-slate-950 font-bold shadow-sm'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -292,9 +294,9 @@ export default function RouteElevationMap({
             <button
               type="button"
               onClick={() => setMapTheme('satellite')}
-              className={`px-2 py-0.5 rounded transition-colors ${
+              className={`px-2.5 py-1 rounded-md transition-all ${
                 mapTheme === 'satellite'
-                  ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/40 font-bold'
+                  ? 'bg-sky-500 text-slate-950 font-bold shadow-sm'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -305,32 +307,34 @@ export default function RouteElevationMap({
           <button
             type="button"
             onClick={() => setPickMode(!pickMode)}
-            className={`px-2.5 py-1 rounded border flex items-center gap-1.5 text-[11px] font-bold transition-all ${
+            className={`px-3 py-1 rounded-lg border flex items-center gap-1.5 text-[11px] font-bold transition-all shadow-sm ${
               pickMode
-                ? 'bg-emerald-950 border-emerald-400 text-emerald-300 animate-pulse'
-                : 'bg-[#070B12] hover:bg-slate-800 border-slate-700 text-slate-300'
+                ? 'bg-emerald-500 text-slate-950 border-emerald-400 animate-pulse'
+                : 'bg-[#121D33] hover:bg-[#1A2947] border-slate-700 text-slate-200'
             }`}
           >
             <MousePointerClick className="w-3.5 h-3.5 text-emerald-400" />
             {pickMode
               ? pickedPoints?.origin
-                ? 'Click Destination (B) on Map...'
-                : 'Click Origin (A) on Map...'
-              : 'Pick Route on World Map'}
+                ? 'Click Dest (B)...'
+                : 'Click Origin (A)...'
+              : 'Interactive Map Route'}
           </button>
 
-          <span className="hidden sm:flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-sm bg-[#06B6D4] inline-block" />
-            {minElev.toFixed(0)}m
-          </span>
-          <span className="hidden sm:flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-sm bg-[#F59E0B] inline-block" />
-            Climb
-          </span>
-          <span className="hidden sm:flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-sm bg-[#F43F5E] inline-block" />
-            {maxElev.toFixed(0)}m
-          </span>
+          <div className="hidden lg:flex items-center gap-2 pl-1 text-[10px]">
+            <span className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-[#06B6D4]" />
+              {minElev.toFixed(0)}m
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
+              Climb
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-[#F43F5E]" />
+              {maxElev.toFixed(0)}m
+            </span>
+          </div>
         </div>
       </div>
 
@@ -503,21 +507,21 @@ export default function RouteElevationMap({
         )}
 
         {/* Floating HUD Telemetry Overlay inside Map */}
-        <div className="absolute bottom-3 left-3 z-[400] bg-[#06090F]/90 backdrop-blur-md border border-slate-800/90 rounded-lg px-3 py-2 flex items-center gap-4 text-xs font-mono shadow-xl">
+        <div className="absolute bottom-3 left-3 z-[400] bg-[#0B1220]/95 backdrop-blur-md border border-slate-700/80 rounded-xl px-4 py-2.5 flex items-center gap-4 text-xs font-mono shadow-2xl">
           <div>
-            <div className="text-[10px] text-slate-400 uppercase">
+            <div className="text-[10px] text-slate-400 uppercase font-semibold">
               Current Segment
             </div>
-            <div className="text-slate-100 font-semibold truncate max-w-[175px]">
+            <div className="text-white font-bold truncate max-w-[175px]">
               {telemetry?.segment_name || 'Initializing...'}
             </div>
           </div>
-          <div className="h-7 w-px bg-slate-800" />
+          <div className="h-7 w-px bg-slate-700" />
           <div>
-            <div className="text-[10px] text-slate-400 uppercase">
+            <div className="text-[10px] text-slate-400 uppercase font-semibold">
               Elevation / Grade
             </div>
-            <div className="text-cyan-300 font-bold">
+            <div className="text-sky-300 font-bold">
               {telemetry?.elevation_m?.toFixed(0)}m{' '}
               <span
                 className={
@@ -533,9 +537,9 @@ export default function RouteElevationMap({
               </span>
             </div>
           </div>
-          <div className="h-7 w-px bg-slate-800" />
+          <div className="h-7 w-px bg-slate-700" />
           <div>
-            <div className="text-[10px] text-slate-400 uppercase">Curvature</div>
+            <div className="text-[10px] text-slate-400 uppercase font-semibold">Curvature</div>
             <div
               className={`font-bold ${
                 (telemetry?.curvature_deg || 0) > 35
@@ -546,10 +550,10 @@ export default function RouteElevationMap({
               {telemetry?.curvature_deg?.toFixed(1)}°
             </div>
           </div>
-          <div className="h-7 w-px bg-slate-800" />
+          <div className="h-7 w-px bg-slate-700" />
           <div>
-            <div className="text-[10px] text-slate-400 uppercase">Remaining</div>
-            <div className="text-slate-100 font-bold">
+            <div className="text-[10px] text-slate-400 uppercase font-semibold">Remaining</div>
+            <div className="text-white font-bold">
               {telemetry?.remaining_distance_km?.toFixed(1)} km
             </div>
           </div>
@@ -557,10 +561,10 @@ export default function RouteElevationMap({
 
         {/* Active Smart Reroute HUD Banner on Map */}
         {rerouteActive && recommendedCharger && (
-          <div className="absolute top-3 right-3 z-[400] bg-sky-950/90 backdrop-blur-md border border-sky-400/60 rounded-lg px-3 py-1.5 flex items-center gap-2 text-xs font-mono text-sky-200 shadow-lg">
-            <Zap className="w-3.5 h-3.5 text-sky-400 shrink-0 animate-bounce" />
+          <div className="absolute top-3 right-3 z-[400] bg-sky-950/95 backdrop-blur-md border border-sky-400/80 rounded-xl px-3.5 py-2 flex items-center gap-2 text-xs font-mono text-sky-200 shadow-xl">
+            <Zap className="w-4 h-4 text-sky-400 shrink-0 animate-bounce" />
             <span>
-              REROUTE LOCKED: <b>{recommendedCharger.name}</b> (
+              REROUTE LOCKED: <b className="text-white">{recommendedCharger.name}</b> (
               {recommendedCharger.distance_to_charger_km} km · ETA{' '}
               {recommendedCharger.eta_minutes}m)
             </span>
@@ -570,10 +574,10 @@ export default function RouteElevationMap({
 
       {/* Synchronized Elevation Cross-Section Telemetry Strip */}
       {svgProfile && (
-        <div className="px-4 py-2.5 bg-[#080C15] border-t border-slate-800/80">
-          <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 mb-1 flex-wrap gap-1">
-            <span className="flex items-center gap-1.5 text-slate-300">
-              <Mountain className="w-3.5 h-3.5 text-cyan-400" />
+        <div className="px-4 py-3 bg-[#090F1C] border-t border-slate-800">
+          <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 mb-1.5 flex-wrap gap-1">
+            <span className="flex items-center gap-1.5 text-slate-200 font-semibold">
+              <Mountain className="w-3.5 h-3.5 text-sky-400" />
               SRTM DEM ELEVATION PROFILE ({minElev.toFixed(0)}m →{' '}
               {maxElev.toFixed(0)}m)
             </span>

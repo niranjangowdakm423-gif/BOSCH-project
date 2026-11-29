@@ -4,92 +4,122 @@
 
 @layer base {
   body {
-    background-color: #06090F;
-    color: #F1F5F9;
+    background-color: #0A0A0A;
+    color: #FFFFFF;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     overflow-x: hidden;
   }
 }
 
-/* Telemetry Cockpit Grid Backdrop */
-.telemetry-grid-bg {
+/* Subtle architectural dot grid backdrop */
+.mayhem-grid-bg {
   background-image: 
-    linear-gradient(to right, rgba(30, 41, 59, 0.22) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(30, 41, 59, 0.22) 1px, transparent 1px);
-  background-size: 28px 28px;
+    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
-/* Custom Dark Scrollbars */
+/* Hero Vignette Overlay */
+.mayhem-hero-vignette {
+  background: radial-gradient(circle at 60% 40%, rgba(20, 20, 20, 0.4) 0%, rgba(10, 10, 10, 0.95) 100%);
+}
+
+/* Mayhem Wheels Signature Slanted Header */
+.mayhem-headline {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Tactical Crimson Button */
+.mayhem-btn-crimson {
+  background-color: #C90024;
+  color: #FFFFFF;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-radius: 2px;
+  transition: all 0.15s ease-in-out;
+}
+.mayhem-btn-crimson:hover {
+  background-color: #A62623;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 18px rgba(201, 0, 36, 0.4);
+}
+
+/* Sleek Scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #06090F;
+  background: #0A0A0A;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1E293B;
-  border-radius: 3px;
+  background: #262626;
+  border-radius: 1px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #C90024;
 }
 
-/* Leaflet Dark Telemetry Theme Overrides */
+/* Leaflet Container Styling - Tactical High Contrast */
 .leaflet-container {
-  background: #070B12 !important;
+  background: #0A0A0A !important;
   font-family: 'JetBrains Mono', monospace !important;
 }
 
-/* Dark-mode telemetry filter for official OpenStreetMap tiles (zero API key required!) */
-.osm-dark-tiles {
-  filter: invert(100%) hue-rotate(190deg) brightness(92%) contrast(105%) saturate(55%);
+.osm-monochrome-tiles {
+  filter: grayscale(100%) invert(100%) contrast(135%) brightness(70%);
 }
 
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
-  background: rgba(11, 16, 27, 0.96) !important;
-  color: #F8FAFC !important;
-  border: 1px solid rgba(56, 189, 248, 0.35) !important;
-  border-radius: 8px !important;
-  box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.75) !important;
-  backdrop-filter: blur(8px);
+  background: rgba(17, 17, 17, 0.98) !important;
+  color: #FFFFFF !important;
+  border: 1px solid #333333 !important;
+  border-radius: 2px !important;
+  box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.95) !important;
+  backdrop-filter: blur(12px);
 }
 
 .leaflet-popup-content {
-  margin: 10px 12px !important;
+  margin: 12px 14px !important;
 }
 
 .leaflet-control-attribution {
-  background: rgba(6, 9, 15, 0.75) !important;
-  color: #64748B !important;
+  background: rgba(10, 10, 10, 0.85) !important;
+  color: #777777 !important;
   font-size: 10px !important;
 }
 .leaflet-control-attribution a {
-  color: #38BDF8 !important;
+  color: #C90024 !important;
 }
 
 .leaflet-bar a {
-  background-color: #0B101B !important;
-  color: #E2E8F0 !important;
-  border-color: #1E293B !important;
+  background-color: #111111 !important;
+  color: #FFFFFF !important;
+  border-color: #262626 !important;
 }
 .leaflet-bar a:hover {
-  background-color: #1E293B !important;
-  color: #38BDF8 !important;
+  background-color: #C90024 !important;
+  color: #FFFFFF !important;
 }
 
 @keyframes pulse-ring {
   0% {
     transform: scale(0.85);
-    opacity: 0.9;
+    opacity: 0.95;
   }
   70% {
-    transform: scale(2.15);
+    transform: scale(2.2);
     opacity: 0;
   }
   100% {
-    transform: scale(2.15);
+    transform: scale(2.2);
     opacity: 0;
   }
 }
