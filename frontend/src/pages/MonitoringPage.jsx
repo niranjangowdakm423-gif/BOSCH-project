@@ -21,14 +21,18 @@ export default function MonitoringPage({ state, wsConnected }) {
   const lastPayloads = condenseMeta?.last_payloads || {};
 
   const [activeTab, setActiveTab] = useState('alerts');
+  const topicKeys = Object.keys(topicCounts);
+  const topics =
+    topicKeys.length > 0
+      ? topicKeys
+      : [
+          'ev-telemetry',
+          'charger-status',
+          'ev-processed',
+          'ev-alerts',
+          'vikings_charger-maintenance',
+        ];
   const [selectedTopic, setSelectedTopic] = useState('ev-telemetry');
-  const topics = [
-    'ev-telemetry',
-    'charger-status',
-    'ev-processed',
-    'ev-alerts',
-    'charger-maintenance',
-  ];
 
   return (
     <div className="space-y-6">
