@@ -1,4 +1,4 @@
-# BOSCH × Condense — Real-Time EV Battery & Charging Intelligence (Configure 2026)
+# EvoVolt — Real-Time EV Battery & Charging Intelligence (Configure 2026)
 
 Full-stack, real-time EV Battery & Charging Intelligence web application connecting to a **Condense (Apache Kafka)** streaming backend for the **Configure 2026 Hackathon**.
 

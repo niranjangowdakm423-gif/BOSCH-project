@@ -970,7 +970,7 @@ class EVIntelligenceEngine:
             alerts.append({
                 "alert_id": f"ALT-{self.alert_seq}",
                 "timestamp": now_iso,
-                "vehicle_id": telemetry.get("vehicle_id", "BOSCH-EV-2026-01"),
+                "vehicle_id": telemetry.get("vehicle_id", "EVOVOLT-2026-01"),
                 "route_id": telemetry.get("route_id", "nandi_hills"),
                 "module": module_tag,
                 "code": code,
@@ -1040,7 +1040,7 @@ class EVIntelligenceEngine:
 
         processed_frame: Dict[str, Any] = {
             "timestamp": now_iso,
-            "vehicle_id": telemetry.get("vehicle_id", "BOSCH-EV-2026-01"),
+            "vehicle_id": telemetry.get("vehicle_id", "EVOVOLT-2026-01"),
             "route": {
                 "id": route_id,
                 "name": route_meta["name"],

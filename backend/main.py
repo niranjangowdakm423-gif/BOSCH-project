@@ -42,7 +42,7 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)-7s | [CONDENSE-BACKEND] %(message)s",
     datefmt="%H:%M:%S",
 )
-logger = logging.getLogger("bosch_ev_backend")
+logger = logging.getLogger("evovolt_backend")
 
 
 class TriggerRequest(BaseModel):
@@ -105,7 +105,7 @@ class CondenseStreamManager:
         self.engine = EVIntelligenceEngine()
         self.embedded_sim = EVRouteSimulator(
             route_id=os.getenv("DEFAULT_ROUTE", "nandi_hills"),
-            vehicle_id=os.getenv("VEHICLE_ID", "BOSCH-EV-2026-01"),
+            vehicle_id=os.getenv("VEHICLE_ID", "EVOVOLT-2026-01"),
             interval_sec=1.5,
         )
         self.ws_hub = WebSocketHub()
@@ -118,7 +118,7 @@ class CondenseStreamManager:
 
         self.bootstrap_servers = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
         self.security_protocol = os.getenv("KAFKA_SECURITY_PROTOCOL", "SASL_SSL")
-        self.consumer_group = os.getenv("KAFKA_CONSUMER_GROUP", "bosch-ev-intelligence-group-2026")
+        self.consumer_group = os.getenv("KAFKA_CONSUMER_GROUP", "evovolt-intelligence-group-2026")
 
         self.latest_state: Optional[Dict[str, Any]] = None
         self.alert_feed: Deque[Dict[str, Any]] = collections.deque(maxlen=40)

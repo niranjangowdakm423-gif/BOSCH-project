@@ -151,12 +151,12 @@ export default function TopNavbar({
             <div className="flex items-center bg-[#111111] border border-[#383838] rounded-[2px] px-3 py-1.5 font-mono text-xs">
               <span className="text-[#AAAAAA] mr-1.5 hidden sm:inline">Vehicle:</span>
               <select
-                value={vehicleId || 'BOSCH-EV-2026-01'}
+                value={vehicleId || 'EVOVOLT-2026-01'}
                 className="bg-transparent text-white font-bold focus:outline-none cursor-pointer pr-1"
                 onChange={() => {}}
               >
-                <option value="BOSCH-EV-2026-01" className="bg-[#111111] text-white">
-                  BOSCH-EV-2026-01 (400V)
+                <option value="EVOVOLT-2026-01" className="bg-[#111111] text-white">
+                  EVOVOLT-2026-01 (400V)
                 </option>
                 <option value="EVO-PROTOTYPE-02" className="bg-[#111111] text-white">
                   EVO-PROTOTYPE-02 (800V)

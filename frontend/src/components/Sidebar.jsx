@@ -155,7 +155,7 @@ export default function Sidebar({
                 </span>
               </div>
               <div className="text-[11px] text-white truncate font-bold">
-                {vehicleId || 'BOSCH-EV-2026-01'}
+                {vehicleId || 'EVOVOLT-2026-01'}
               </div>
               <div className="text-[10px] text-[#888888] mt-0.5">
                 Cadence: 1.5s // Kafka

@@ -106,7 +106,7 @@ export default function MonitoringPage({ state, wsConnected }) {
             <Layers className="w-4 h-4 text-white" />
           </div>
           <div className="text-sm font-bold text-white truncate">
-            {condenseMeta.consumer_group || 'bosch-ev-group-2026'}
+            {condenseMeta.consumer_group || 'evovolt-group-2026'}
           </div>
           <div className="text-[11px] text-[#888888] mt-1">Source: {condenseMeta.stream_source || 'condense-producer'}</div>
         </div>

@@ -1,13 +1,13 @@
 """
 Global EV Route Catalog & Real-Time Worldwide Route/Elevation Builder
-for Configure 2026 Hackathon (BOSCH x Condense).
+for Configure 2026 Hackathon (EvoVolt).
 
 Features:
 1. Built-in Global Featured Routes across India, Europe, North America, and Asia:
    - `nandi_hills`: Bengaluru -> Nandi Hills Summit (India)
    - `mysuru`: Bengaluru -> Mysuru Expressway NH-275 (India)
    - `mumbai_lonavala`: Mumbai -> Lonavala Bhor Ghat Climb (India)
-   - `stuttgart_innsbruck`: Stuttgart (Bosch HQ) -> Innsbruck Tyrol Alps (Germany/Austria)
+   - `stuttgart_innsbruck`: Stuttgart -> Innsbruck Tyrol Alps (Germany/Austria)
    - `sf_tahoe`: San Francisco -> Lake Tahoe Sierra Nevada Climb (USA)
    - `tokyo_fuji`: Tokyo -> Mt. Fuji 5th Station Alpine Ascent (Japan)
 2. Dynamic Worldwide Route Engine (`build_world_route`):
@@ -24,7 +24,7 @@ import time
 import requests
 
 HTTP_HEADERS = {
-    "User-Agent": "BoschCondenseEVIntelligence/2026.2 (Configure2026-Hackathon-Global)"
+    "User-Agent": "EvoVoltIntelligence/2026.2 (Configure2026-Hackathon-Global)"
 }
 
 ROUTES: Dict[str, Dict[str, Any]] = {
@@ -61,8 +61,8 @@ ROUTES: Dict[str, Dict[str, Any]] = {
         "chargers": [
             {
                 "charger_id": "CHG-BLR-YEL-01",
-                "name": "Bosch GridMax Yelahanka Hub",
-                "operator": "Bosch ChargeNet",
+                "name": "EvoVolt GridMax Yelahanka Hub",
+                "operator": "EvoVolt ChargeNet",
                 "lat": 13.1032,
                 "lon": 77.5978,
                 "elevation_m": 914.0,
@@ -79,7 +79,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
             {
                 "charger_id": "CHG-BLR-KIA-02",
                 "name": "Kempegowda Airport SuperHub",
-                "operator": "Tata Power EZ / Bosch",
+                "operator": "Tata Power EZ / EvoVolt",
                 "lat": 13.2012,
                 "lon": 77.6540,
                 "elevation_m": 915.0,
@@ -113,7 +113,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
             {
                 "charger_id": "CHG-BLR-NAN-04",
                 "name": "Nandi Foothills Basecamp UltraDC",
-                "operator": "Bosch Alpine Grid",
+                "operator": "EvoVolt Alpine Grid",
                 "lat": 13.3460,
                 "lon": 77.6922,
                 "elevation_m": 954.0,
@@ -159,7 +159,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
             {
                 "charger_id": "CHG-MYS-BID-01",
                 "name": "Bidadi Express Plaza 240kW",
-                "operator": "Bosch ChargeNet",
+                "operator": "EvoVolt ChargeNet",
                 "lat": 12.7995,
                 "lon": 77.3880,
                 "elevation_m": 782.0,
@@ -193,7 +193,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
             {
                 "charger_id": "CHG-MYS-MAD-03",
                 "name": "Maddur Tiffany's SuperGrid",
-                "operator": "Tata Power EZ / Bosch",
+                "operator": "Tata Power EZ / EvoVolt",
                 "lat": 12.5850,
                 "lon": 77.0460,
                 "elevation_m": 666.0,
@@ -210,7 +210,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
             {
                 "charger_id": "CHG-MYS-MAN-04",
                 "name": "Mandya Expressway UltraHub",
-                "operator": "Bosch ChargeNet",
+                "operator": "EvoVolt ChargeNet",
                 "lat": 12.5240,
                 "lon": 76.8965,
                 "elevation_m": 678.0,
@@ -228,7 +228,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
     },
     "stuttgart_innsbruck": {
         "id": "stuttgart_innsbruck",
-        "name": "Stuttgart (Bosch HQ) → Innsbruck Alps",
+        "name": "Stuttgart → Innsbruck Alps",
         "country": "Germany / Austria",
         "region": "Autobahn A8 & Fernpass B179 Alpine Crossing",
         "total_distance_km": 276.0,
@@ -237,7 +237,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
         "default_start_soc": 64.0,
         "description": "High-speed German Autobahn A8 climb over the Swabian Jura and a 1,210m Alpine crossing over Fernpass into Innsbruck, Austria.",
         "waypoints": [
-            {"name": "Bosch Schillerhöhe (Stuttgart)", "lat": 48.7833, "lon": 9.0833, "elevation_m": 395.0, "curvature_deg": 8.0, "target_speed_kmh": 70.0, "dist_km": 0.0},
+            {"name": "Stuttgart Central", "lat": 48.7833, "lon": 9.0833, "elevation_m": 395.0, "curvature_deg": 8.0, "target_speed_kmh": 70.0, "dist_km": 0.0},
             {"name": "Esslingen Neckar Viaduct (A8)", "lat": 48.7120, "lon": 9.3150, "elevation_m": 285.0, "curvature_deg": 6.5, "target_speed_kmh": 115.0, "dist_km": 24.0},
             {"name": "Aichelberg Albaufstieg Climb", "lat": 48.6340, "lon": 9.5680, "elevation_m": 540.0, "curvature_deg": 24.0, "target_speed_kmh": 95.0, "dist_km": 48.5},
             {"name": "Hohenstadt Swabian Alb Plateau", "lat": 48.5450, "lon": 9.6620, "elevation_m": 748.0, "curvature_deg": 19.0, "target_speed_kmh": 110.0, "dist_km": 65.0},
@@ -254,7 +254,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
             {
                 "charger_id": "CHG-EUR-ULM-01",
                 "name": "IONITY Ulm Seligweiler A8",
-                "operator": "IONITY / Bosch Europe",
+                "operator": "IONITY / EvoVolt Europe",
                 "lat": 48.4450,
                 "lon": 10.0210,
                 "elevation_m": 530.0,
@@ -271,7 +271,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
             {
                 "charger_id": "CHG-EUR-MEM-02",
                 "name": "EnBW HyperHub Memmingen A7",
-                "operator": "EnBW / Bosch Charge",
+                "operator": "EnBW / EvoVolt Charge",
                 "lat": 47.9910,
                 "lon": 10.1780,
                 "elevation_m": 602.0,
@@ -288,7 +288,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
             {
                 "charger_id": "CHG-EUR-FUS-03",
                 "name": "Allgäu Gate Füssen 240kW",
-                "operator": "Bosch Alpine Grid EU",
+                "operator": "EvoVolt Alpine Grid EU",
                 "lat": 47.5680,
                 "lon": 10.6890,
                 "elevation_m": 820.0,
@@ -366,7 +366,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
             {
                 "charger_id": "CHG-USA-SAC-02",
                 "name": "Sacramento Metro Supercharger",
-                "operator": "Bosch / EVgo US",
+                "operator": "EvoVolt / EVgo US",
                 "lat": 38.5790,
                 "lon": -121.4820,
                 "elevation_m": 12.0,
@@ -383,7 +383,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
             {
                 "charger_id": "CHG-USA-PLC-03",
                 "name": "Placerville Sierra Base 240kW",
-                "operator": "Rivian Adventure / Bosch",
+                "operator": "Rivian Adventure / EvoVolt",
                 "lat": 38.7280,
                 "lon": -120.7950,
                 "elevation_m": 570.0,
@@ -400,7 +400,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
             {
                 "charger_id": "CHG-USA-POL-04",
                 "name": "Pollock Pines Alpine Gate DC",
-                "operator": "ChargePoint / Bosch",
+                "operator": "ChargePoint / EvoVolt",
                 "lat": 38.7625,
                 "lon": -120.5840,
                 "elevation_m": 1215.0,
@@ -442,7 +442,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
             {
                 "charger_id": "CHG-JPN-EXP-01",
                 "name": "EXPASA Dangozaka SA SuperHub",
-                "operator": "e-Mobility Power / Bosch JP",
+                "operator": "e-Mobility Power / EvoVolt JP",
                 "lat": 35.6190,
                 "lon": 139.0680,
                 "elevation_m": 295.0,
@@ -459,7 +459,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
             {
                 "charger_id": "CHG-JPN-OTS-02",
                 "name": "Otsuki Interchange Rapid DC",
-                "operator": "Bosch ChargeNet JP",
+                "operator": "EvoVolt ChargeNet JP",
                 "lat": 35.6090,
                 "lon": 138.9380,
                 "elevation_m": 370.0,
@@ -476,7 +476,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
             {
                 "charger_id": "CHG-JPN-KAW-03",
                 "name": "Kawaguchiko Subaru Base 240kW",
-                "operator": "Bosch Alpine Grid JP",
+                "operator": "EvoVolt Alpine Grid JP",
                 "lat": 35.4850,
                 "lon": 138.7950,
                 "elevation_m": 830.0,
@@ -515,7 +515,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
             {
                 "charger_id": "CHG-MUM-PAN-01",
                 "name": "Panvel Expressway Entry 180kW",
-                "operator": "Tata Power EZ / Bosch",
+                "operator": "Tata Power EZ / EvoVolt",
                 "lat": 19.0180,
                 "lon": 73.1090,
                 "elevation_m": 24.0,
@@ -532,7 +532,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
             {
                 "charger_id": "CHG-MUM-KHL-02",
                 "name": "Khalapur Food Mall SuperHub 240kW",
-                "operator": "Bosch ChargeNet India",
+                "operator": "EvoVolt ChargeNet India",
                 "lat": 18.8290,
                 "lon": 73.2870,
                 "elevation_m": 85.0,
@@ -549,7 +549,7 @@ ROUTES: Dict[str, Dict[str, Any]] = {
             {
                 "charger_id": "CHG-MUM-LON-03",
                 "name": "Lonavala Ghat Crest UltraDC",
-                "operator": "Jio-bp / Bosch Grid",
+                "operator": "Jio-bp / EvoVolt Grid",
                 "lat": 18.7580,
                 "lon": 73.3950,
                 "elevation_m": 615.0,
@@ -823,8 +823,8 @@ def build_world_route(
         wp_ref = waypoints[wp_i]
         chargers.append({
             "charger_id": f"CHG-GLB-{int(time.time()) % 10000}-{c_idx + 1}",
-            "name": f"Bosch GlobalGrid {o_name[:10]}–{d_name[:10]} Hub #{c_idx + 1}",
-            "operator": f"Bosch ChargeNet ({country_label})",
+            "name": f"EvoVolt GlobalGrid {o_name[:10]}–{d_name[:10]} Hub #{c_idx + 1}",
+            "operator": f"EvoVolt ChargeNet ({country_label})",
             "lat": round(wp_ref["lat"] + 0.0012, 6),
             "lon": round(wp_ref["lon"] + 0.0012, 6),
             "elevation_m": wp_ref["elevation_m"],

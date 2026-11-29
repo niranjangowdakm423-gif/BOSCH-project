@@ -4,7 +4,7 @@ set -e
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export PATH="$HOME/.local/node/bin:$PATH"
 
-echo "Starting BOSCH x Condense EV Battery & Charging Intelligence Stack..."
+echo "Starting EvoVolt EV Battery & Charging Intelligence Stack..."
 
 # 1. Start FastAPI Backend on port 8000
 cd "$ROOT_DIR/backend"

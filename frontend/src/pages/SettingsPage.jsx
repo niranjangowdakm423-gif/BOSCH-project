@@ -70,7 +70,7 @@ export default function SettingsPage({ state, vehicleId }) {
                   <input
                     type="text"
                     disabled
-                    value={vehicleId || 'BOSCH-EV-2026-01'}
+                    value={vehicleId || 'EVOVOLT-2026-01'}
                     className="w-full bg-[#0A0A0A] border border-[#262626] rounded-[2px] px-3 py-2 text-[#888888] cursor-not-allowed"
                   />
                 </div>
@@ -202,7 +202,7 @@ export default function SettingsPage({ state, vehicleId }) {
           <div className="bg-[#111111] border border-[#262626] rounded-[2px] p-5 font-mono text-xs">
             <div className="flex items-center gap-2 text-white font-bold mb-2">
               <Shield className="w-4 h-4 text-[#C90024]" />
-              <span>Bosch EV Intelligence 2026</span>
+              <span>EvoVolt Intelligence 2026</span>
             </div>
             <p className="text-[#888888] text-[11px] leading-relaxed">
               Certified for real-time corridor evaluation, autonomous charger rerouting, and active battery SoH preservation under extreme ambient conditions.

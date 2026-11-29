@@ -49,7 +49,7 @@ def build_kafka_config() -> Dict[str, Any]:
 
     conf: Dict[str, Any] = {
         "bootstrap.servers": bootstrap_servers,
-        "client.id": f"bosch-ev-sim-{os.getenv('VEHICLE_ID', 'BOSCH-EV-2026-01')}",
+        "client.id": f"evovolt-sim-{os.getenv('VEHICLE_ID', 'EVOVOLT-2026-01')}",
         "socket.timeout.ms": 3000,
         "message.timeout.ms": 4000,
         "linger.ms": 10,
@@ -80,7 +80,7 @@ class EVRouteSimulator:
     def __init__(
         self,
         route_id: str = "nandi_hills",
-        vehicle_id: str = "BOSCH-EV-2026-01",
+        vehicle_id: str = "EVOVOLT-2026-01",
         interval_sec: float = 1.5,
         backend_url: Optional[str] = None,
     ):
@@ -461,7 +461,7 @@ class EVRouteSimulator:
 def run_standalone_loop(route_id: str, interval_sec: float) -> None:
     sim = EVRouteSimulator(
         route_id=route_id,
-        vehicle_id=os.getenv("VEHICLE_ID", "BOSCH-EV-2026-01"),
+        vehicle_id=os.getenv("VEHICLE_ID", "EVOVOLT-2026-01"),
         interval_sec=interval_sec,
     )
     logger.info(

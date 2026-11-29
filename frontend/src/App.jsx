@@ -19,7 +19,7 @@ const GLOBAL_PRESET_ROUTES = [
   { id: 'nandi_hills', label: '🇮🇳 Bengaluru → Nandi Hills (1,478m)' },
   { id: 'mysuru', label: '🇮🇳 Bengaluru → Mysuru (NH-275)' },
   { id: 'mumbai_lonavala', label: '🇮🇳 Mumbai → Lonavala Ghat' },
-  { id: 'stuttgart_innsbruck', label: '🇪🇺 Stuttgart (Bosch HQ) → Innsbruck Alps' },
+  { id: 'stuttgart_innsbruck', label: '🇪🇺 Stuttgart → Innsbruck Alps' },
   { id: 'sf_tahoe', label: '🇺🇸 San Francisco → Lake Tahoe (2,250m)' },
   { id: 'tokyo_fuji', label: '🇯🇵 Tokyo → Mt. Fuji 5th Station (2,305m)' },
 ];
@@ -257,7 +257,7 @@ export default function App() {
   };
 
   const allAvailableRoutes = [...customRoutes, ...GLOBAL_PRESET_ROUTES];
-  const vehicleId = state?.telemetry?.vehicle_id || 'BOSCH-EV-2026-01';
+  const vehicleId = state?.telemetry?.vehicle_id || 'EVOVOLT-2026-01';
   const isPaused = state?.condense_meta?.paused || false;
 
   return (
@@ -363,7 +363,7 @@ export default function App() {
           </div>
           <div className="flex items-center gap-3">
             <span className="text-[#666666]">POWERED BY</span>
-            <span className="text-white font-bold">BOSCH EV INTELLIGENCE</span>
+            <span className="text-white font-bold">EVOVOLT INTELLIGENCE</span>
             <span className="px-2 py-0.5 rounded-[2px] bg-[#161616] text-[#C90024] border border-[#262626] font-bold text-[10px]">
               2026.3
             </span>
