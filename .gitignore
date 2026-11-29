@@ -12,3 +12,5 @@ npm-debug.log*
 # Local secrets (keep .env.example)
 *.local
 .DS_Store
+vikings.zip
+
